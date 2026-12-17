@@ -8,26 +8,40 @@
   </div>
 
   <fieldset class="field">
-    <legend class="field__label">Difficulty</legend>
-    <div class="segmented segmented--3">
-      <input type="radio" id="lvl3" value="3" formControlName="level">
-      <label for="lvl3"><strong>3×3</strong><small>Easy</small></label>
-      <input type="radio" id="lvl4" value="4" formControlName="level">
-      <label for="lvl4"><strong>4×4</strong><small>Normal</small></label>
-      <input type="radio" id="lvl5" value="5" formControlName="level">
-      <label for="lvl5"><strong>5×5</strong><small>Hard</small></label>
+    <legend class="field__label">Board size</legend>
+    <div class="segmented segmented--sizes">
+      @for (s of sizes; track s) {
+        <input type="radio" [id]="'size' + s" [value]="s" formControlName="size">
+        <label [for]="'size' + s"><strong>{{ s }}×{{ s }}</strong><small>{{ sizeLabels[s] }}</small></label>
+      }
     </div>
   </fieldset>
 
   <fieldset class="field">
     <legend class="field__label">Type of game</legend>
     <div class="segmented segmented--2">
-      <input type="radio" id="classic" value="C" formControlName="type">
-      <label for="classic"><strong>Classic</strong><small>Cross</small></label>
-      <input type="radio" id="variant" value="V" formControlName="type">
-      <label for="variant"><strong>Variant</strong><small>Row + column</small></label>
+      @for (m of modes; track m) {
+        <input type="radio" [id]="'mode' + m" [value]="m" formControlName="mode">
+        <label [for]="'mode' + m"><strong>{{ modeLabels[m] }}</strong><small>{{ modeHints[m] }}</small></label>
+      }
     </div>
   </fieldset>
 
   <button class="form__submit" type="submit">Start</button>
+
+  <div class="divider"><span>or</span></div>
+
+  <button class="daily" type="button" (click)="startDaily()">
+    <span class="daily__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+    </span>
+    <span class="daily__text">
+      <strong>Daily challenge</strong>
+      @if (dailyResult) {
+        <small>Done today · {{ dailyResult.moves }} moves · {{ '★'.repeat(dailyResult.stars) }}</small>
+      } @else {
+        <small>Same 5×5 board for everyone today</small>
+      }
+    </span>
+  </button>
 </form>

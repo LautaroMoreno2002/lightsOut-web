@@ -1,5 +1,14 @@
-import { Component, EventEmitter, inject, OnInit, Output } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MAX_SIZE, MIN_SIZE, Mode, MODE_LABELS, SIZE_LABELS } from '../../game/engine';
+import { GameResult } from '../../services/record-service.service';
+
+export interface GameConfig {
+  userName: string;
+  size: number;
+  mode: Mode;
+  daily: boolean;
+}
 
 @Component({
   selector: 'app-config-form',
@@ -8,52 +17,42 @@ import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } 
   templateUrl: './config-form.component.html',
   styleUrl: './config-form.component.css',
 })
-export class ConfigFormComponent implements OnInit {
-  formConfig: FormGroup;
-  userName: string;
-  level: number;
-  type: string;
-  @Output() nameConfig: EventEmitter<string>;
-  @Output() levelConfig: EventEmitter<number>;
-  @Output() typeConfig: EventEmitter<string>;
-  @Output() dataOut: EventEmitter<boolean>;
-  private formBuilder: FormBuilder = inject(FormBuilder);
+export class ConfigFormComponent implements OnChanges {
+  @Input() initialName: string = '';
+  /** Resultado del desafío diario de hoy, si ya se jugó */
+  @Input() dailyResult: GameResult | null = null;
+  @Output() start = new EventEmitter<GameConfig>();
 
-  constructor() {
-    this.userName = 'Pepito';
-    this.level = 3;
-    this.type = 'C';
-    this.nameConfig = new EventEmitter<string>();
-    this.levelConfig = new EventEmitter<number>();
-    this.typeConfig = new EventEmitter<string>();
-    this.dataOut = new EventEmitter<boolean>();
-    this.formConfig = this.formBuilder.group({
-      userName: ['', Validators.required],
-      level: ['3', Validators.required],
-      type: ['C', Validators.required],
-    });
+  private formBuilder = inject(FormBuilder);
+
+  readonly sizes = Array.from({ length: MAX_SIZE - MIN_SIZE + 1 }, (_, i) => MIN_SIZE + i);
+  readonly sizeLabels = SIZE_LABELS;
+  readonly modes: Mode[] = ['C', 'V'];
+  readonly modeLabels = MODE_LABELS;
+  readonly modeHints: Record<Mode, string> = { C: 'Cross', V: 'Row + column' };
+
+  formConfig = this.formBuilder.nonNullable.group({
+    userName: ['', [Validators.maxLength(20)]],
+    size: [3, Validators.required],
+    mode: ['C' as Mode, Validators.required],
+  });
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['initialName'] && this.initialName && !this.formConfig.controls.userName.value) {
+      this.formConfig.controls.userName.setValue(this.initialName);
+    }
   }
 
-  ngOnInit(): void {
-    this.formConfig.get('userName')
-    ?.valueChanges.subscribe(
-      (data) => (this.userName = data)
-    );
-    this.formConfig.get('level')
-      ?.valueChanges.subscribe(
-        (data) => (this.level = data)
-      );
-    this.formConfig.get('type')
-    ?.valueChanges.subscribe(
-      (data) => (this.type = data)
-    );
+  private name(): string {
+    return this.formConfig.controls.userName.value.trim() || 'Player';
   }
 
   startGame(): void {
-    this.nameConfig.emit(this.userName);
-    this.levelConfig.emit(Number(this.level));
-    this.typeConfig.emit(this.type);
-    this.dataOut.emit(true);
+    const { size, mode } = this.formConfig.getRawValue();
+    this.start.emit({ userName: this.name(), size: Number(size), mode, daily: false });
   }
-  
+
+  startDaily(): void {
+    this.start.emit({ userName: this.name(), size: 5, mode: 'C', daily: true });
+  }
 }

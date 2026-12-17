@@ -1,5 +1,20 @@
-import { Component, EventEmitter, inject, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
-import { Celda } from './celda';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+} from '@angular/core';
+import { affectedCells, countOn, formatTime, isSolved, pressCell, Puzzle, solve } from '../../game/engine';
+
+export interface BoardResult {
+  moves: number;
+  timeMs: number;
+  hints: number;
+}
 
 @Component({
   selector: 'app-board',
@@ -8,102 +23,168 @@ import { Celda } from './celda';
   templateUrl: './board.component.html',
   styleUrl: './board.component.css',
 })
-export class BoardComponent implements OnInit {
-  @Input() userName: string = 'Pepito123';
-  @Input() boardLength: number = 3;
-  @Input() type: string = 'C';
-  @Output() finish = new EventEmitter<boolean>();
-  @Output() scores = new EventEmitter<number>();
-  board: Celda[][] = [];
-  score: number = 0;
-  won: boolean = false;
+export class BoardComponent implements OnChanges, OnDestroy {
+  @Input({ required: true }) puzzle!: Puzzle;
+  @Output() finish = new EventEmitter<BoardResult>();
 
-  ngOnInit(): void {
-    this.startBoard();
-    this.startLights();
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  cells: boolean[] = [];
+  /** Celdas tocadas, en orden: permite deshacer (tocar de nuevo revierte) */
+  history: number[] = [];
+  hints = 0;
+  hintCell: number | null = null;
+  won = false;
+  focusIndex = 0;
+
+  /** Animación de "onda": clase alternada para reiniciar la animación y retardo por celda */
+  animClass: string[] = [];
+  animDelay: number[] = [];
+  private pressCount = 0;
+
+  private startedAt: number | null = null;
+  elapsedMs = 0;
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  get size(): number {
+    return this.puzzle.size;
   }
-  startBoard(): void {
-    for (let row = 0; row < this.boardLength; row++) {
-      this.board[row] = [];
-    }
-  }
-  startLights(): void {
-    for (let row = 0; row < this.boardLength; row++) {
-      for (let col = 0; col < this.boardLength; col++) {
-        let state = Math.round(Math.random() + 1) === 1;
-        this.board[row][col] = new Celda(state);
-      }
-    }
-    // Evita arrancar con un tablero ya resuelto
-    if (this.lightsOut()) this.startLights();
-  }
-  lightsOut(): boolean {
-    let lightsOut = false;
-    for (let row = 0; row < this.boardLength; row++) {
-      for (let col = 0; col < this.boardLength; col++) {
-        lightsOut = lightsOut || this.board[row][col].getState();
-      }
-    }
-    return !lightsOut;
-  }
-  pushLight(_row: number, _col: number): void {
-    if (this.won) return;
-    else {
-      this.board[_row][_col].offState();
-      this.score++;
-      if (this.type == 'C') {
-        this.rowsLightOnC(_row, _col);
-        this.columnsLightOnC(_row, _col);
-      } 
-      else if (this.type == 'V') {
-        this.rowsLightOnV(_row, _col);
-        this.columnsLightOnV(_row, _col);
-      }
-       if (this.lightsOut() == true) {
-         this.won = true;
-         this.scores.emit(this.score);
-         this.finish.emit(true);
-       }
-    }
+  get moves(): number {
+    return this.history.length;
   }
   get lightsOn(): number {
-    return this.board.reduce((acc, row) => acc + row.filter((c) => c.getState()).length, 0);
+    return countOn(this.cells);
   }
-  rowsLightOnC(_row: number, _col: number): void {
-    let rowBefore = _row-1, rowAfter = _row+1;
-    if (_row > 0 && _row < this.boardLength-1) {
-      this.board[rowBefore][_col].offState();
-      this.board[rowAfter][_col].offState();
-    } else if (_row == 0) {
-      this.board[rowAfter][_col].offState();
-    } else if (_row == this.boardLength-1) {
-      this.board[rowBefore][_col].offState();
-    }
+  get time(): string {
+    return formatTime(this.elapsedMs);
   }
 
-  columnsLightOnC(_row: number, _col: number): void {
-    let colBefore = _col-1, colAfter = _col+1;
-    if (_col > 0 && _col < this.boardLength - 1) {
-      this.board[_row][colBefore].offState();
-      this.board[_row][colAfter].offState();
-    } else if (_col == 0) {
-      this.board[_row][colAfter].offState();
-    } else if (_col == this.boardLength - 1) {
-      this.board[_row][colBefore].offState();
-    }
+  ngOnChanges(): void {
+    this.reset(true);
   }
 
-  rowsLightOnV(_row: number, _col: number): void {
-    for (let row = 0; row < this.boardLength; row++) {
-      if (row != _row)
-        this.board[row][_col].offState();
-    }
+  ngOnDestroy(): void {
+    this.stopTimer();
   }
 
-  columnsLightOnV(_row: number, _col: number): void {
-    for (let col = 0; col < this.boardLength; col++) {
-      if (col != _col)
-        this.board[_row][col].offState();
+  /** Vuelve al estado inicial del mismo tablero */
+  reset(resetHints = false): void {
+    this.cells = this.puzzle.cells.slice();
+    this.history = [];
+    this.hintCell = null;
+    this.won = false;
+    this.animClass = this.cells.map(() => '');
+    this.animDelay = this.cells.map(() => 0);
+    if (resetHints) this.hints = 0;
+    this.stopTimer();
+    this.startedAt = null;
+    this.elapsedMs = 0;
+  }
+
+  press(index: number): void {
+    if (this.won) return;
+    this.apply(index);
+    this.history.push(index);
+    this.vibrate(8);
+    if (this.startedAt === null) this.startTimer();
+    if (isSolved(this.cells)) this.win();
+  }
+
+  undo(): void {
+    if (this.won || this.history.length === 0) return;
+    const last = this.history.pop()!;
+    this.apply(last);
+    this.vibrate(5);
+  }
+
+  hint(): void {
+    if (this.won) return;
+    const solution = solve(this.cells, this.size, this.puzzle.mode);
+    if (!solution || solution.length === 0) return;
+    // Preferimos la celda de la solución más cercana a donde está el foco
+    const [fr, fc] = this.rowCol(this.focusIndex);
+    this.hintCell = solution.reduce((best, i) => {
+      const [r, c] = this.rowCol(i);
+      const [br, bc] = this.rowCol(best);
+      return Math.abs(r - fr) + Math.abs(c - fc) < Math.abs(br - fr) + Math.abs(bc - fc) ? i : best;
+    });
+    this.hints++;
+  }
+
+  private apply(index: number): void {
+    this.cells = pressCell(this.cells, this.size, this.puzzle.mode, index);
+    this.pressCount++;
+    const cls = this.pressCount % 2 ? 'ripple-a' : 'ripple-b';
+    const [r0, c0] = this.rowCol(index);
+    // Las celdas no afectadas pierden la clase, así la próxima vez la animación se reinicia
+    this.animClass = this.animClass.map(() => '');
+    for (const i of affectedCells(this.size, this.puzzle.mode, index)) {
+      const [r, c] = this.rowCol(i);
+      this.animClass[i] = cls;
+      this.animDelay[i] = Math.min(Math.abs(r - r0) + Math.abs(c - c0), 6) * 45;
+    }
+    if (this.hintCell !== null) this.hintCell = null;
+  }
+
+  private win(): void {
+    this.won = true;
+    this.stopTimer();
+    this.elapsedMs = Date.now() - (this.startedAt ?? Date.now());
+    this.vibrate([30, 40, 80]);
+    this.finish.emit({ moves: this.moves, timeMs: this.elapsedMs, hints: this.hints });
+  }
+
+  /* ---------- Teclado: flechas para moverse, Enter/Espacio para tocar ---------- */
+
+  onKeydown(event: KeyboardEvent): void {
+    const [r, c] = this.rowCol(this.focusIndex);
+    const moves: Record<string, [number, number]> = {
+      ArrowUp: [r - 1, c],
+      ArrowDown: [r + 1, c],
+      ArrowLeft: [r, c - 1],
+      ArrowRight: [r, c + 1],
+      Home: [r, 0],
+      End: [r, this.size - 1],
+    };
+    if (event.key === 'z' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      this.undo();
+      return;
+    }
+    const target = moves[event.key];
+    if (!target) return;
+    event.preventDefault();
+    const nr = Math.max(0, Math.min(this.size - 1, target[0]));
+    const nc = Math.max(0, Math.min(this.size - 1, target[1]));
+    this.focusCell(nr * this.size + nc);
+  }
+
+  focusCell(index: number): void {
+    this.focusIndex = index;
+    this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-i="${index}"]`)?.focus();
+  }
+
+  /* ---------- Utilidades ---------- */
+
+  rowCol(index: number): [number, number] {
+    return [Math.floor(index / this.size), index % this.size];
+  }
+
+  private startTimer(): void {
+    this.startedAt = Date.now();
+    this.timer = setInterval(() => (this.elapsedMs = Date.now() - this.startedAt!), 250);
+  }
+
+  private stopTimer(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private vibrate(pattern: number | number[]): void {
+    try {
+      navigator.vibrate?.(pattern);
+    } catch {
+      /* no soportado */
     }
   }
 }

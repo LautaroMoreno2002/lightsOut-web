@@ -12,52 +12,76 @@
   <details class="description">
     <summary>How to play</summary>
     <p>Clicking on a cell toggles that cell and its neighbors. The goal is to turn out all the lights,
-      ideally with the minimum number of clicks.</p>
+      ideally with the minimum number of clicks shown as <strong>Target</strong>. Every board can be solved.</p>
     <ul>
       <li><strong>Classic:</strong> toggles the cell and the ones above, below, left and right.</li>
       <li><strong>Variant:</strong> toggles the cell's whole row and column.</li>
+      <li><strong>Stars:</strong> 3 for hitting the target, 2 for up to 50% more moves. Each hint costs one star.</li>
+      <li><strong>Keyboard:</strong> arrow keys to move, Enter or Space to press, Ctrl+Z to undo.</li>
     </ul>
   </details>
 
-  <main class="cont-game" [class.playing]="start">
+  <main class="cont-game">
     <section class="config" aria-label="Game settings">
-      <app-config-form (nameConfig)="catchName($event)" (levelConfig)="catchLevel($event)"
-        (typeConfig)="catchType($event)" (dataOut)="startGame()" />
+      <app-config-form [initialName]="lastUser" [dailyResult]="dailyResult()" (start)="startGame($event)" />
     </section>
 
-    @if (start) {
+    @if (puzzle) {
       <section class="game" aria-label="Board">
         <div class="stats">
           <div class="stat">
             <span class="stat__label">Player</span>
-            <span class="stat__value">{{ userName }}</span>
+            <span class="stat__value">{{ userName() }}</span>
           </div>
           <div class="stat">
-            <span class="stat__label">Mode</span>
-            <span class="stat__value">{{ level }}×{{ level }} {{ modeLabel }}</span>
+            <span class="stat__label">{{ puzzle.daily ? 'Daily' : 'Mode' }}</span>
+            <span class="stat__value">{{ puzzle.size }}×{{ puzzle.size }} {{ modeLabels[puzzle.mode] }}</span>
           </div>
           <div class="stat stat--record">
-            <span class="stat__label">Record</span>
-            <span class="stat__value">{{ record > 0 ? record : '—' }}</span>
+            <span class="stat__label">Best</span>
+            <span class="stat__value">
+              @if (best?.moves) { {{ best!.moves }} · {{ time(best!.timeMs) }} } @else { — }
+            </span>
           </div>
         </div>
 
-        @for (id of [gameId]; track id) {
-          <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
-            (finish)="stateBoard($event)" />
-        }
+        <app-board [puzzle]="puzzle" (finish)="onFinish($event)" />
 
-        @if (finished) {
+        @if (result(); as r) {
           <div class="win" role="status">
+            <div class="win__stars" [attr.aria-label]="r.stars + ' out of 3 stars'">
+              @for (filled of starsArray(r.stars); track $index) {
+                <span class="star" [class.filled]="filled" [style.animation-delay.ms]="$index * 150">★</span>
+              }
+            </div>
             <p class="win__title">All lights out!</p>
             <p class="win__text">
-              You solved it in <strong>{{ score }}</strong> {{ score === 1 ? 'move' : 'moves' }}.
-              @if (newRecord) { <span class="win__badge">New record</span> }
+              <strong>{{ r.moves }}</strong> {{ r.moves === 1 ? 'move' : 'moves' }}
+              <span class="muted">(min {{ puzzle.minMoves }})</span> ·
+              <strong>{{ time(r.timeMs) }}</strong>
+              @if (r.hints) { · {{ r.hints }} {{ r.hints === 1 ? 'hint' : 'hints' }} }
             </p>
-            <button type="button" class="btn" (click)="newGame()">Play again</button>
+            @if (r.newBestMoves || r.newBestTime) {
+              <div class="win__badges">
+                @if (r.newBestMoves) { <span class="badge">New best moves</span> }
+                @if (r.newBestTime) { <span class="badge">New best time</span> }
+              </div>
+            }
+            <div class="win__actions">
+              <button type="button" class="btn" (click)="newGame()">
+                {{ puzzle.daily ? 'Try again' : 'Play again' }}
+              </button>
+              <button type="button" class="btn btn--ghost" (click)="share()">
+                @switch (shareStatus()) {
+                  @case ('copied') { Copied! }
+                  @case ('error') { Couldn't share }
+                  @default { Share result }
+                }
+              </button>
+            </div>
           </div>
-        } @else {
-          <button type="button" class="btn btn--ghost" (click)="newGame()">Shuffle board</button>
+        } @else if (!puzzle.daily) {
+          <button type="button" class="btn btn--ghost" (click)="newGame()">New board</button>
         }
       </section>
     } @else {
@@ -71,6 +95,10 @@
       </section>
     }
   </main>
+
+  @if (userName()) {
+    <app-records-panel />
+  }
 
   <footer class="footer">
     Made with Angular by Lautaro Moreno

@@ -1,0 +1,63 @@
+<section class="panel" aria-labelledby="records-title">
+  <header class="panel__header">
+    <h2 id="records-title">Records of <span>{{ userName() }}</span></h2>
+  </header>
+
+  @if (hasAnyBest()) {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Board</th>
+            @for (m of modes; track m) {
+              <th scope="col">{{ modeLabels[m] }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of sizes; track s) {
+            <tr>
+              <th scope="row">{{ s }}×{{ s }}</th>
+              @for (m of modes; track m) {
+                @if (best(s, m); as b) {
+                  <td>
+                    <span class="best-moves">{{ b.moves }}</span><span class="muted">&nbsp;moves</span>
+                    <span class="best-time">{{ time(b.timeMs) }}</span>
+                    @if (b.stars > 0) { <span class="stars" [attr.aria-label]="b.stars + ' stars'">{{ stars(b.stars) }}</span> }
+                  </td>
+                } @else {
+                  <td class="muted">—</td>
+                }
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">No records yet. Finish a game to see your best scores here.</p>
+  }
+
+  @if (history().length > 0) {
+    <div class="history">
+      <div class="history__header">
+        <h3>Recent games <span class="muted">({{ totalGames() }})</span></h3>
+        <button type="button" class="link" (click)="clear()">Clear</button>
+      </div>
+      <ul class="history__list">
+        @for (g of history(); track g.date) {
+          <li class="game">
+            <span class="game__mode">
+              {{ g.size }}×{{ g.size }} {{ modeLabels[g.mode] }}
+              @if (g.daily) { <span class="tag">Daily</span> }
+            </span>
+            <span class="game__score">{{ g.moves }}<span class="muted">/{{ g.minMoves }}</span></span>
+            <span class="game__time">{{ time(g.timeMs) }}</span>
+            <span class="stars">{{ stars(g.stars) }}</span>
+            <span class="game__date muted">{{ g.date | date: 'dd/MM HH:mm' }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

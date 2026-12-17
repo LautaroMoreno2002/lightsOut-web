@@ -1,27 +1,53 @@
-# LightsOutWeb
+# Lights Out Web
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.12.
+Puzzle Lights Out hecho con Angular 18. Al tocar una celda cambian ella y sus vecinas; el objetivo es apagar todas las luces con la menor cantidad de toques.
 
-## Development server
+## Características
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- **Tableros siempre resolubles** de 3×3 a 7×7, en dos modos:
+  - *Classic*: cambia la celda y las de arriba, abajo, izquierda y derecha.
+  - *Variant*: cambia toda la fila y la columna.
+- **Mínimo de movimientos** calculado con eliminación gaussiana en GF(2), y **estrellas** según qué tan cerca quedaste.
+- **Pista** (marca una celda de la solución óptima desde el estado actual), **deshacer** y **reiniciar**.
+- **Cronómetro**, récords de movimientos y de tiempo por tamaño y modo, e historial de partidas (por usuario, en `localStorage`).
+- **Desafío diario**: el mismo 5×5 para todos los jugadores en cada fecha.
+- **Compartir resultado** como texto con emojis.
+- Responsive, navegable con teclado (flechas, Enter/Espacio, Ctrl+Z) y con vibración en el celular.
+- **PWA**: se puede instalar y jugar sin conexión.
 
-## Code scaffolding
+## Desarrollo
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```bash
+npm install
+npm start          # http://localhost:4200
+```
 
-## Build
+## Tests
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+```bash
+npm test                                                  # abre Chrome en modo watch
+npx ng test --watch=false --browsers=ChromeHeadlessCI     # una sola corrida, sin ventana
+```
 
-## Running unit tests
+La lógica del juego está en `src/app/game/engine.ts` (sin Angular) y se testea en `engine.spec.ts`.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+## Build y deploy
 
-## Running end-to-end tests
+```bash
+npm run build      # genera dist/lights-out-web/browser
+```
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+El workflow `.github/workflows/deploy.yml` corre los tests en cada push y PR, y publica en GitHub Pages cada push a `main`.
+Para activarlo: **Settings → Pages → Source: GitHub Actions**.
 
-## Further help
+## Estructura
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+```
+src/app/
+├── game/engine.ts                 # reglas, solver, generador, desafío diario, estrellas
+├── services/record-service.service.ts  # récords e historial (signals + localStorage)
+└── components/
+    ├── config-form/               # usuario, tamaño, modo, desafío diario
+    ├── board/                     # tablero, cronómetro, deshacer, pista, teclado
+    └── records-panel/             # tabla de récords e historial
+```

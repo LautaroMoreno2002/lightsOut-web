@@ -27,6 +27,10 @@
               }
             ],
             "styles": [
+              "@fontsource/jetbrains-mono/300.css",
+              "@fontsource/jetbrains-mono/500.css",
+              "@fontsource/jetbrains-mono/700.css",
+              "@fontsource/jetbrains-mono/800.css",
               "src/styles.css"
             ],
             "scripts": []
@@ -41,11 +45,12 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kB",
-                  "maximumError": "4kB"
+                  "maximumWarning": "6kB",
+                  "maximumError": "10kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "serviceWorker": "ngsw-config.json"
             },
             "development": {
               "optimization": false,
@@ -85,9 +90,14 @@
               }
             ],
             "styles": [
+              "@fontsource/jetbrains-mono/300.css",
+              "@fontsource/jetbrains-mono/500.css",
+              "@fontsource/jetbrains-mono/700.css",
+              "@fontsource/jetbrains-mono/800.css",
               "src/styles.css"
             ],
-            "scripts": []
+            "scripts": [],
+            "karmaConfig": "karma.conf.js"
           }
         }
       }

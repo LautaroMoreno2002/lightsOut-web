@@ -123,7 +123,7 @@
 
 /* ---------- Stats ---------- */
 .stats {
-  width: 100%;
+  width: min(100%, 520px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
@@ -153,7 +153,7 @@
 
 /* ---------- Victoria ---------- */
 .win {
-  width: 100%;
+  width: min(100%, 520px);
   text-align: center;
   background: linear-gradient(180deg, rgba(74, 222, 128, 0.12), rgba(74, 222, 128, 0.03));
   border: 1px solid rgba(74, 222, 128, 0.35);
@@ -171,15 +171,43 @@
   color: var(--light-active);
 }
 .win__text strong { color: var(--text); font-weight: 700; }
-.win__badge {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0.1rem 0.5rem;
+.win__stars {
+  display: flex;
+  gap: 0.35rem;
+  font-size: 2rem;
+  line-height: 1;
+}
+.star {
+  color: var(--border);
+  animation: star-in 0.45s cubic-bezier(.2, .9, .3, 1.4) both;
+}
+.star.filled {
+  color: var(--accent-record);
+  text-shadow: 0 0 16px rgba(250, 204, 21, 0.55);
+}
+.win__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.badge {
+  padding: 0.1rem 0.55rem;
   border-radius: 999px;
   background: var(--accent-record);
   color: #1a1400;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
+}
+.win__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+.muted {
+  color: var(--text-muted);
 }
 
 /* ---------- Botones ---------- */
@@ -252,6 +280,10 @@
 }
 @keyframes pop-in {
   from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes star-in {
+  from { opacity: 0; transform: scale(0.3) rotate(-30deg); }
   to { opacity: 1; transform: none; }
 }
 @keyframes blink {

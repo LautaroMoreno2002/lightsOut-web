@@ -1,16 +1,48 @@
 <div class="cont-board">
-  <div class="board" [class.won]="won" [style.--lenght]="boardLength" role="grid" aria-label="Lights Out board">
-    @for (row of board; track $index; let row2 = $index) {
-      @for (celda of row; track $index; let col2 = $index) {
-        <button type="button" class="cell" [class.on]="celda.getState()" [class.off]="!celda.getState()"
-          [disabled]="won" [attr.aria-pressed]="celda.getState()"
-          [attr.aria-label]="'Row ' + (row2 + 1) + ', column ' + (col2 + 1) + (celda.getState() ? ', on' : ', off')"
-          (click)="pushLight(row2, col2)"></button>
-      }
+  <div class="hud">
+    <div class="hud__item">
+      <span class="hud__label">Moves</span>
+      <span class="hud__value">{{ moves }}</span>
+    </div>
+    <div class="hud__item">
+      <span class="hud__label">Target</span>
+      <span class="hud__value hud__value--target">{{ puzzle.minMoves }}</span>
+    </div>
+    <div class="hud__item">
+      <span class="hud__label">Time</span>
+      <span class="hud__value">{{ time }}</span>
+    </div>
+    <div class="hud__item">
+      <span class="hud__label">Lights</span>
+      <span class="hud__value hud__value--lights">{{ lightsOn }}</span>
+    </div>
+  </div>
+
+  <div class="board" [class.won]="won" [style.--lenght]="size" role="grid"
+    aria-label="Lights Out board. Use the arrow keys to move and Enter to press." (keydown)="onKeydown($event)">
+    @for (on of cells; track $index; let i = $index) {
+      <button type="button" class="cell {{ animClass[i] }}" [class.on]="on" [class.off]="!on"
+        [class.hint]="hintCell === i" [style.animation-delay.ms]="animDelay[i]" [attr.data-i]="i"
+        [tabindex]="i === focusIndex ? 0 : -1" [disabled]="won" [attr.aria-pressed]="on"
+        [attr.aria-label]="'Row ' + (rowCol(i)[0] + 1) + ', column ' + (rowCol(i)[1] + 1) + (on ? ', on' : ', off')"
+        (focus)="focusIndex = i" (click)="press(i)"></button>
     }
   </div>
-  <div class="score">
-    <p>Moves <span>{{ score }}</span></p>
-    <p>Lights on <span class="lights">{{ lightsOn }}</span></p>
-  </div>
+
+  @if (!won) {
+    <div class="toolbar">
+      <button type="button" class="tool" (click)="undo()" [disabled]="moves === 0" title="Undo (Ctrl+Z)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+        Undo
+      </button>
+      <button type="button" class="tool" (click)="hint()" title="Show a cell from the best solution">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6" /><path d="M10 22h4" /><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z" /></svg>
+        Hint @if (hints > 0) { <span class="tool__count">{{ hints }}</span> }
+      </button>
+      <button type="button" class="tool" (click)="reset()" [disabled]="moves === 0" title="Restart this board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+        Restart
+      </button>
+    </div>
+  }
 </div>
