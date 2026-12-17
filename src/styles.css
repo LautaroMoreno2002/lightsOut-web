@@ -1,17 +1,67 @@
-/* You can add global styles to this file, and also import other style files */
 :root {
-  --light-active: #2fc34f;
-  --light-semi-active: #2b9d27;
-  --light-out: #2c4828;
-  --light-semi-out: #2b8327;
-  --font: sans-serif;
+  /* Paleta */
+  --bg: #0b0f0c;
+  --surface: #131a15;
+  --surface-2: #1a231d;
+  --border: #26332a;
+  --text: #e6efe8;
+  --text-muted: #8a9a8e;
+
+  --light-active: #4ade80;
+  --light-glow: rgba(74, 222, 128, 0.55);
+  --light-semi-active: #86efac;
+  --light-out: #1c2a20;
+  --light-semi-out: #24382a;
+  --accent-record: #facc15;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  color-scheme: dark;
 }
-* {
+
+*,
+*::before,
+*::after {
   padding: 0;
   margin: 0;
   box-sizing: border-box;
-  font-family: "JetBrains Mono Light";
 }
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: #282828;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(74, 222, 128, 0.12), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--light-active);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

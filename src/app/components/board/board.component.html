@@ -1,16 +1,16 @@
 <div class="cont-board">
-  <div class="board" style="--lenght: {{ boardLength }}">
-    @for (row of board; track row; let row2 = $index) {
+  <div class="board" [class.won]="won" [style.--lenght]="boardLength" role="grid" aria-label="Lights Out board">
+    @for (row of board; track $index; let row2 = $index) {
       @for (celda of row; track $index; let col2 = $index) {
-        @if (celda.getState()) {
-          <div class="cell on" (click)="pushLight(row2, col2)"></div>
-        } @else {
-          <div class="cell off" (click)="pushLight(row2, col2)"></div>
-        }
+        <button type="button" class="cell" [class.on]="celda.getState()" [class.off]="!celda.getState()"
+          [disabled]="won" [attr.aria-pressed]="celda.getState()"
+          [attr.aria-label]="'Row ' + (row2 + 1) + ', column ' + (col2 + 1) + (celda.getState() ? ', on' : ', off')"
+          (click)="pushLight(row2, col2)"></button>
       }
     }
   </div>
   <div class="score">
-    <p>Score of {{ this.userName }}: <span>{{ this.score }}</span></p>
+    <p>Moves <span>{{ score }}</span></p>
+    <p>Lights on <span class="lights">{{ lightsOn }}</span></p>
   </div>
 </div>

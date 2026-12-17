@@ -29,8 +29,8 @@ export class ConfigFormComponent implements OnInit {
     this.dataOut = new EventEmitter<boolean>();
     this.formConfig = this.formBuilder.group({
       userName: ['', Validators.required],
-      level: [, Validators.required],
-      type: [, Validators.required],
+      level: ['3', Validators.required],
+      type: ['C', Validators.required],
     });
   }
 
@@ -51,7 +51,7 @@ export class ConfigFormComponent implements OnInit {
 
   startGame(): void {
     this.nameConfig.emit(this.userName);
-    this.levelConfig.emit(this.level);
+    this.levelConfig.emit(Number(this.level));
     this.typeConfig.emit(this.type);
     this.dataOut.emit(true);
   }

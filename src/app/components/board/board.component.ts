@@ -16,6 +16,7 @@ export class BoardComponent implements OnInit {
   @Output() scores = new EventEmitter<number>();
   board: Celda[][] = [];
   score: number = 0;
+  won: boolean = false;
 
   ngOnInit(): void {
     this.startBoard();
@@ -33,6 +34,8 @@ export class BoardComponent implements OnInit {
         this.board[row][col] = new Celda(state);
       }
     }
+    // Evita arrancar con un tablero ya resuelto
+    if (this.lightsOut()) this.startLights();
   }
   lightsOut(): boolean {
     let lightsOut = false;
@@ -44,10 +47,7 @@ export class BoardComponent implements OnInit {
     return !lightsOut;
   }
   pushLight(_row: number, _col: number): void {
-    if (this.lightsOut() == true) {
-      this.scores.emit(this.score);
-      this.finish.emit(true); 
-    }
+    if (this.won) return;
     else {
       this.board[_row][_col].offState();
       this.score++;
@@ -60,10 +60,14 @@ export class BoardComponent implements OnInit {
         this.columnsLightOnV(_row, _col);
       }
        if (this.lightsOut() == true) {
+         this.won = true;
          this.scores.emit(this.score);
          this.finish.emit(true);
        }
     }
+  }
+  get lightsOn(): number {
+    return this.board.reduce((acc, row) => acc + row.filter((c) => c.getState()).length, 0);
   }
   rowsLightOnC(_row: number, _col: number): void {
     let rowBefore = _row-1, rowAfter = _row+1;

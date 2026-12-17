@@ -1,46 +1,78 @@
-<header class="header">
-  <h1>Lights Out with Angular</h1>
-</header>
-<div class="description">
-  <p>LightsOut is based on a deceptively simple concept. Clicking on a cell toggles that cell and each of its immediate
-    neighbors. The goal is to turn out all the lights, ideally with the minimum number of clicks. There is a fairly easy
-    method for solving the puzzles, but it will very rarely result in the minimum number of moves.</p>
-</div>
-<div class="cont-game">
-  <div class="config">
-    <app-config-form (nameConfig)="catchName($event)" (levelConfig)="catchLevel($event)" (typeConfig)="catchType($event)" (dataOut)="startGame()"/>
-  </div>
-  @if (start) {
-    <div class="game">
-      <div class="record">
-        <p>Record: <span>{{ this.record }}</span></p>
-      </div>
-      <div class="board">
-        @if (level == 3 && mod == 'C') {
-        <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
-          (finish)="stateBoard($event)" />
-        }
-        @if (level == 3 && mod == 'V') {
-        <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
-          (finish)="stateBoard($event)" />
-        }
-        @if (level == 4 && mod == 'C') {
-        <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
-          (finish)="stateBoard($event)" />
-        }
-        @if (level == 4 && mod == 'V') {
-        <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
-          (finish)="stateBoard($event)" />
-        }
-        @if (level == 5 && mod == 'C') {
-        <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
-          (finish)="stateBoard($event)" />
-        }
-        @if (level == 5 && mod == 'V') {
-        <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
-          (finish)="stateBoard($event)" />
-        }
-      </div>
+<div class="page">
+  <header class="header">
+    <div class="logo" aria-hidden="true">
+      <span></span><span class="off"></span><span></span>
+      <span class="off"></span><span></span><span class="off"></span>
+      <span></span><span class="off"></span><span></span>
     </div>
-  }
+    <h1 class="title">Lights <span>Out</span></h1>
+    <p class="subtitle">Turn off every light with the fewest clicks.</p>
+  </header>
+
+  <details class="description">
+    <summary>How to play</summary>
+    <p>Clicking on a cell toggles that cell and its neighbors. The goal is to turn out all the lights,
+      ideally with the minimum number of clicks.</p>
+    <ul>
+      <li><strong>Classic:</strong> toggles the cell and the ones above, below, left and right.</li>
+      <li><strong>Variant:</strong> toggles the cell's whole row and column.</li>
+    </ul>
+  </details>
+
+  <main class="cont-game" [class.playing]="start">
+    <section class="config" aria-label="Game settings">
+      <app-config-form (nameConfig)="catchName($event)" (levelConfig)="catchLevel($event)"
+        (typeConfig)="catchType($event)" (dataOut)="startGame()" />
+    </section>
+
+    @if (start) {
+      <section class="game" aria-label="Board">
+        <div class="stats">
+          <div class="stat">
+            <span class="stat__label">Player</span>
+            <span class="stat__value">{{ userName }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Mode</span>
+            <span class="stat__value">{{ level }}×{{ level }} {{ modeLabel }}</span>
+          </div>
+          <div class="stat stat--record">
+            <span class="stat__label">Record</span>
+            <span class="stat__value">{{ record > 0 ? record : '—' }}</span>
+          </div>
+        </div>
+
+        @for (id of [gameId]; track id) {
+          <app-board [boardLength]="level" [type]="mod" [userName]="userName" (scores)="catchScore($event)"
+            (finish)="stateBoard($event)" />
+        }
+
+        @if (finished) {
+          <div class="win" role="status">
+            <p class="win__title">All lights out!</p>
+            <p class="win__text">
+              You solved it in <strong>{{ score }}</strong> {{ score === 1 ? 'move' : 'moves' }}.
+              @if (newRecord) { <span class="win__badge">New record</span> }
+            </p>
+            <button type="button" class="btn" (click)="newGame()">Play again</button>
+          </div>
+        } @else {
+          <button type="button" class="btn btn--ghost" (click)="newGame()">Shuffle board</button>
+        }
+      </section>
+    } @else {
+      <section class="placeholder" aria-hidden="true">
+        <div class="placeholder__grid">
+          @for (i of [0,1,2,3,4,5,6,7,8]; track i) {
+            <span [style.animation-delay]="(i * 0.17) + 's'"></span>
+          }
+        </div>
+        <p>Pick your settings and press <strong>Start</strong>.</p>
+      </section>
+    }
+  </main>
+
+  <footer class="footer">
+    Made with Angular by Lautaro Moreno
+  </footer>
 </div>

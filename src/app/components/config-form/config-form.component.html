@@ -1,33 +1,33 @@
 <form class="form" [formGroup]="formConfig" (ngSubmit)="startGame()">
-  <fieldset class="form__fieldset">
-    <legend class="fieldset__legend">Lights Out Web</legend>
-    <div class="form__cont-input">
-      <label for="name">User name:</label>
-      <input type="text" id="name" formControlName="userName" placeholder="Pepito123">
-    </div>
-    <div class="form__cont-input">
-      <label for="dificult">Dificult:</label>
-      <select id="dificult" formControlName="level">
-        <option value="3" [selected]="true">(3 x 3) Easy</option>
-        <option value="4">(4 x 4) Normal</option>
-        <option value="5">(5 x 5) Hard</option>
-      </select>
-    </div>
-    <div class="form__cont-input">
-      <label for="classic">Type of game:</label>
-      <div class="options">
-        <div class="option">
-          <input value="C" checked type="radio" id="classic" name="type" formControlName="type">
-          <label for="classic">Classic</label>
-        </div>
-        <div class="option">
-          <input value="V" type="radio" id="variant" name="type" formControlName="type">
-          <label for="variant">Variant</label>
-        </div>
-      </div>
-    </div>
-    <div class="form__cont-input">
-      <input type="submit" value="Start">
+  <h2 class="form__title">New game</h2>
+
+  <div class="field">
+    <label class="field__label" for="name">User name</label>
+    <input class="field__input" type="text" id="name" formControlName="userName" placeholder="Pepito123"
+      autocomplete="nickname" maxlength="20">
+  </div>
+
+  <fieldset class="field">
+    <legend class="field__label">Difficulty</legend>
+    <div class="segmented segmented--3">
+      <input type="radio" id="lvl3" value="3" formControlName="level">
+      <label for="lvl3"><strong>3×3</strong><small>Easy</small></label>
+      <input type="radio" id="lvl4" value="4" formControlName="level">
+      <label for="lvl4"><strong>4×4</strong><small>Normal</small></label>
+      <input type="radio" id="lvl5" value="5" formControlName="level">
+      <label for="lvl5"><strong>5×5</strong><small>Hard</small></label>
     </div>
   </fieldset>
+
+  <fieldset class="field">
+    <legend class="field__label">Type of game</legend>
+    <div class="segmented segmented--2">
+      <input type="radio" id="classic" value="C" formControlName="type">
+      <label for="classic"><strong>Classic</strong><small>Cross</small></label>
+      <input type="radio" id="variant" value="V" formControlName="type">
+      <label for="variant"><strong>Variant</strong><small>Row + column</small></label>
+    </div>
+  </fieldset>
+
+  <button class="form__submit" type="submit">Start</button>
 </form>
